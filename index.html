@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teste do Agente IA</title>
+
+<style>
+
+body{
+    margin:0;
+    padding:20px;
+    background:#ece5dd;
+    font-family:Arial,sans-serif;
+}
+
+.container{
+    max-width:800px;
+    margin:auto;
+    background:white;
+    border-radius:10px;
+    overflow:hidden;
+    box-shadow:0 0 15px rgba(0,0,0,.2);
+}
+
+.header{
+    background:#075e54;
+    color:white;
+    padding:15px;
+}
+
+.header input{
+    width:100%;
+    margin-top:8px;
+    padding:10px;
+    border:none;
+    border-radius:5px;
+}
+
+.chat{
+    height:600px;
+    overflow-y:auto;
+    padding:15px;
+    background:#e5ddd5;
+}
+
+.msg{
+    padding:10px 14px;
+    border-radius:8px;
+    margin-bottom:10px;
+    max-width:80%;
+    word-wrap:break-word;
+}
+
+.user{
+    background:#dcf8c6;
+    margin-left:auto;
+}
+
+.bot{
+    background:white;
+}
+
+.footer{
+    display:flex;
+    gap:10px;
+    padding:15px;
+    background:#f0f0f0;
+}
+
+.footer input{
+    flex:1;
+    padding:12px;
+    border:1px solid #ccc;
+    border-radius:5px;
+}
+
+button{
+    padding:12px 20px;
+    cursor:pointer;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h2>Teste do Agente IA</h2>
+
+        <label>ID da Conversa (Memória)</label>
+
+        <input
+            type="text"
+            id="chatId"
+            value="cliente_teste_001"
+        >
+    </div>
+
+    <div id="chat" class="chat"></div>
+
+    <div class="footer">
+
+        <input
+            type="text"
+            id="mensagem"
+            placeholder="Digite uma mensagem..."
+        >
+
+        <button onclick="enviar()">
+            Enviar
+        </button>
+
+        <button onclick="limpar()">
+            Limpar
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+const WEBHOOK_URL =
+"https://n8n.srv1490385.hstgr.cloud/webhook/30acf3da-e8a8-4371-b4dc-8b64b9fac649";
+
+function adicionarMensagem(texto,tipo){
+
+    const chat=document.getElementById("chat");
+
+    const div=document.createElement("div");
+
+    div.classList.add("msg");
+    div.classList.add(tipo);
+
+    div.innerText=texto;
+
+    chat.appendChild(div);
+
+    chat.scrollTop=chat.scrollHeight;
+}
+
+async function enviar(){
+
+    const mensagemInput=
+    document.getElementById("mensagem");
+
+    const texto=
+    mensagemInput.value.trim();
+
+    if(!texto) return;
+
+    const chatId=
+    document.getElementById("chatId").value;
+
+    adicionarMensagem(texto,"user");
+
+    mensagemInput.value="";
+
+    try{
+
+        const response=
+        await fetch(
+            WEBHOOK_URL,
+            {
+                method:"POST",
+                headers:{
+                    "Content-Type":"application/json"
+                },
+                body:JSON.stringify({
+
+                    body:{
+                        conversation:{
+
+                            id:chatId,
+
+                            contact:{
+                                id:chatId,
+                                name:"Cliente Teste",
+                                phone:"5587999999999"
+                            },
+
+                            messages:[
+                                {
+                                    id:
+                                    "msg_"+
+                                    Date.now(),
+
+                                    sender_type:
+                                    "Contact",
+
+                                    type:
+                                    "incoming",
+
+                                    content:
+                                    texto,
+
+                                    text:
+                                    texto,
+
+                                    created_at:
+                                    new Date()
+                                    .toISOString()
+                                }
+                            ]
+                        }
+                    }
+
+                })
+            }
+        );
+
+        const dados=
+        await response.json();
+
+        let respostaBot=
+        dados.reply ||
+        dados.output ||
+        dados.response ||
+        dados.answer ||
+        dados.text ||
+        JSON.stringify(dados);
+
+        adicionarMensagem(
+            respostaBot,
+            "bot"
+        );
+
+    }catch(e){
+
+        adicionarMensagem(
+            "Erro: "+e.message,
+            "bot"
+        );
+
+    }
+
+}
+
+function limpar(){
+
+    document
+    .getElementById("chat")
+    .innerHTML="";
+
+}
+
+document
+.getElementById("mensagem")
+.addEventListener(
+"keypress",
+function(e){
+
+    if(e.key==="Enter"){
+
+        enviar();
+
+    }
+
+});
+
+</script>
+
+</body>
+</html>
